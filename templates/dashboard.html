@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_badges.html" import status_badge, priority_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Dashboard</h1>
+<div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+  {% for name, n in counts.items() %}
+  <div class="bg-white rounded shadow p-4">
+    <div class="text-xs text-slate-500">{{ name.replace('_', ' ').title() }}</div>
+    <div class="text-2xl font-bold">{{ n }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid md:grid-cols-2 gap-6 mb-8">
+  <div>
+    <h2 class="text-lg font-semibold mb-2">Requests per building</h2>
+    <p class="text-xs text-slate-500 mb-2">buildings ⋈ rooms ⋈ assets ⋈ maintenance_requests, GROUP BY building</p>
+    <table class="w-full bg-white rounded shadow text-sm">
+      <thead class="bg-slate-100 text-left"><tr><th class="p-2">Building</th><th class="p-2">Total</th><th class="p-2">Active</th><th class="p-2">Cost (฿)</th></tr></thead>
+      <tbody>{% for s in summary %}
+        <tr class="border-t"><td class="p-2">{{ s.building }}</td><td class="p-2">{{ s.total }}</td><td class="p-2">{{ s.active or 0 }}</td><td class="p-2">{{ '{:,.2f}'.format(s.total_cost) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  <div>
+    <h2 class="text-lg font-semibold mb-2">Technician workload</h2>
+    <p class="text-xs text-slate-500 mb-2">technicians LEFT JOIN maintenance_requests (active technicians only)</p>
+    <table class="w-full bg-white rounded shadow text-sm">
+      <thead class="bg-slate-100 text-left"><tr><th class="p-2">Technician</th><th class="p-2">Specialty</th><th class="p-2">Jobs</th><th class="p-2">Done</th></tr></thead>
+      <tbody>{% for w in workload %}
+        <tr class="border-t"><td class="p-2">{{ w.full_name }}</td><td class="p-2">{{ w.specialty }}</td><td class="p-2">{{ w.jobs }}</td><td class="p-2">{{ w.done or 0 }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="text-lg font-semibold mb-2">All requests with location, reporter and technician</h2>
+<p class="text-xs text-slate-500 mb-2">JOIN of all 6 tables (LEFT JOIN technicians so unassigned requests still show)</p>
+<table class="w-full bg-white rounded shadow text-sm">
+  <thead class="bg-slate-100 text-left"><tr>
+    <th class="p-2">#</th><th class="p-2">Reported</th><th class="p-2">Asset</th><th class="p-2">Building / Room</th>
+    <th class="p-2">Issue</th><th class="p-2">Reporter</th><th class="p-2">Technician</th><th class="p-2">Priority</th><th class="p-2">Status</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr class="border-t">
+      <td class="p-2"><a class="text-indigo-700 hover:underline" href="{{ url_for('request_detail', request_id=r.request_id) }}">{{ r.request_id }}</a></td>
+      <td class="p-2 whitespace-nowrap">{{ r.reported_at[:16] }}</td>
+      <td class="p-2">{{ r.asset_tag }}<div class="text-xs text-slate-500">{{ r.asset_name }}</div></td>
+      <td class="p-2">{{ r.building }} / {{ r.room_number }}</td><td class="p-2">{{ r.issue }}</td>
+      <td class="p-2">{{ r.reporter }}</td><td class="p-2">{{ r.technician }}</td>
+      <td class="p-2">{{ priority_badge(r.priority) }}</td><td class="p-2">{{ status_badge(r.status) }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endblock %}

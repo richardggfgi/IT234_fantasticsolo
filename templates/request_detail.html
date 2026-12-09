@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_badges.html" import status_badge, priority_badge %}
+{% block title %}Request #{{ r.request_id }}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Request #{{ r.request_id }}: {{ r.issue }}</h1>
+<div class="bg-white rounded shadow p-6 max-w-xl grid grid-cols-3 gap-y-2 text-sm">
+  <div class="text-slate-500">Asset</div><div class="col-span-2">{{ r.asset_tag }} ({{ r.asset_name }})</div>
+  <div class="text-slate-500">Location</div><div class="col-span-2">{{ r.building }}, room {{ r.room_number }}</div>
+  <div class="text-slate-500">Reported by</div><div class="col-span-2">{{ r.reporter }}</div>
+  <div class="text-slate-500">Reported at</div><div class="col-span-2">{{ r.reported_at }}</div>
+  <div class="text-slate-500">Technician</div><div class="col-span-2">{{ r.technician }}</div>
+  <div class="text-slate-500">Priority</div><div class="col-span-2">{{ priority_badge(r.priority) }}</div>
+  <div class="text-slate-500">Status</div><div class="col-span-2">{{ status_badge(r.status) }}</div>
+  <div class="text-slate-500">Cost</div><div class="col-span-2">{{ '{:,.2f} ฿'.format(r.cost) if r.cost is not none else '-' }}</div>
+</div>
+<div class="mt-4 flex gap-2">
+  <a href="{{ url_for('request_edit', request_id=r.request_id) }}" class="bg-indigo-700 text-white px-4 py-2 rounded">Edit</a>
+  <a href="{{ url_for('request_list') }}" class="px-4 py-2 rounded border">Back</a>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+// Paste into https://dbdiagram.io to get the ER diagram for the report (section 2.1)
+Table buildings {
+  building_id integer [pk, increment]
+  name text [not null, unique]
+  address text
+  floors integer [not null]
+}
+Table rooms {
+  room_id integer [pk, increment]
+  building_id integer [not null, ref: > buildings.building_id]
+  room_number text [not null]
+  floor integer [not null]
+  room_type text [not null]
+  indexes { (building_id, room_number) [unique] }
+}
+Table assets {
+  asset_id integer [pk, increment]
+  room_id integer [not null, ref: > rooms.room_id]
+  asset_tag text [not null, unique]
+  name text [not null]
+  category text [not null]
+  purchase_date date
+  status text [not null, default: 'Working']
+}
+Table users {
+  user_id integer [pk, increment]
+  full_name text [not null]
+  email text [not null, unique]
+  phone text
+  department text
+}
+Table technicians {
+  technician_id integer [pk, increment]
+  full_name text [not null]
+  specialty text [not null]
+  phone text [not null, unique]
+  is_active integer [not null, default: 1]
+}
+Table maintenance_requests {
+  request_id integer [pk, increment]
+  asset_id integer [not null, ref: > assets.asset_id]
+  user_id integer [not null, ref: > users.user_id]
+  technician_id integer [ref: > technicians.technician_id, note: 'NULL until assigned']
+  issue text [not null]
+  priority text [not null, default: 'Medium']
+  status text [not null, default: 'Open']
+  reported_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+  resolved_at datetime
+  cost real
+  Note: 'Main table - full CRUD on the website'
+}
