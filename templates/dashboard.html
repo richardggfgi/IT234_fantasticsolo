@@ -1,54 +1,92 @@
 {% extends "base.html" %}
-{% from "_badges.html" import status_badge, priority_badge %}
+{% from "_badges.html" import status_badge, priority_badge, baht %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-4">Dashboard</h1>
-<div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+<div class="mb-8">
+  <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
+  <p class="text-sm text-slate-500 mt-1">Overview of all maintenance requests across campus buildings.</p>
+</div>
+
+{% set icons = {'buildings':'🏢','rooms':'🚪','assets':'🖥️','users':'👤','technicians':'🧑‍🔧','maintenance_requests':'📋'} %}
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
   {% for name, n in counts.items() %}
-  <div class="bg-white rounded shadow p-4">
-    <div class="text-xs text-slate-500">{{ name.replace('_', ' ').title() }}</div>
-    <div class="text-2xl font-bold">{{ n }}</div>
+  <div class="card p-4 flex items-center gap-3">
+    <span class="grid place-items-center h-10 w-10 shrink-0 rounded-lg bg-indigo-50 text-xl">{{ icons.get(name, '📦') }}</span>
+    <div class="min-w-0">
+      <div class="text-2xl font-bold text-slate-900 leading-none">{{ n }}</div>
+      <div class="text-xs text-slate-500 mt-1 truncate">{{ 'Requests' if name == 'maintenance_requests' else name.title() }}</div>
+    </div>
   </div>
   {% endfor %}
 </div>
 
-<div class="grid md:grid-cols-2 gap-6 mb-8">
-  <div>
-    <h2 class="text-lg font-semibold mb-2">Requests per building</h2>
-    <p class="text-xs text-slate-500 mb-2">buildings ⋈ rooms ⋈ assets ⋈ maintenance_requests, GROUP BY building</p>
-    <table class="w-full bg-white rounded shadow text-sm">
-      <thead class="bg-slate-100 text-left"><tr><th class="p-2">Building</th><th class="p-2">Total</th><th class="p-2">Active</th><th class="p-2">Cost (฿)</th></tr></thead>
-      <tbody>{% for s in summary %}
-        <tr class="border-t"><td class="p-2">{{ s.building }}</td><td class="p-2">{{ s.total }}</td><td class="p-2">{{ s.active or 0 }}</td><td class="p-2">{{ '{:,.2f}'.format(s.total_cost) }}</td></tr>
-      {% endfor %}</tbody>
-    </table>
-  </div>
-  <div>
-    <h2 class="text-lg font-semibold mb-2">Technician workload</h2>
-    <p class="text-xs text-slate-500 mb-2">technicians LEFT JOIN maintenance_requests (active technicians only)</p>
-    <table class="w-full bg-white rounded shadow text-sm">
-      <thead class="bg-slate-100 text-left"><tr><th class="p-2">Technician</th><th class="p-2">Specialty</th><th class="p-2">Jobs</th><th class="p-2">Done</th></tr></thead>
-      <tbody>{% for w in workload %}
-        <tr class="border-t"><td class="p-2">{{ w.full_name }}</td><td class="p-2">{{ w.specialty }}</td><td class="p-2">{{ w.jobs }}</td><td class="p-2">{{ w.done or 0 }}</td></tr>
-      {% endfor %}</tbody>
-    </table>
-  </div>
+<div class="grid lg:grid-cols-2 gap-6 mb-8">
+  <section class="card overflow-hidden">
+    <header class="px-5 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-900">Requests per building</h2>
+      <p class="text-xs text-slate-500 mt-0.5"><code>buildings ⋈ rooms ⋈ assets ⋈ maintenance_requests</code>, GROUP BY building</p>
+    </header>
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Building</th><th class="!text-right">Total</th><th class="!text-right">Active</th><th class="!text-right">Cost</th></tr></thead>
+        <tbody>{% for s in summary %}
+          <tr><td class="font-medium text-slate-900">{{ s.building }}</td>
+              <td class="text-right tabular-nums">{{ s.total }}</td>
+              <td class="text-right tabular-nums">{% if s.active %}<span class="font-semibold text-amber-700">{{ s.active }}</span>{% else %}0{% endif %}</td>
+              <td class="text-right tabular-nums whitespace-nowrap">{{ baht(s.total_cost) }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card overflow-hidden">
+    <header class="px-5 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-900">Technician workload</h2>
+      <p class="text-xs text-slate-500 mt-0.5"><code>technicians LEFT JOIN maintenance_requests</code>, active technicians only</p>
+    </header>
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Technician</th><th>Specialty</th><th class="!text-right">Jobs</th><th class="w-40">Done</th></tr></thead>
+        <tbody>{% for w in workload %}
+          {% set pct = ((w.done or 0) / w.jobs * 100) if w.jobs else 0 %}
+          <tr><td class="font-medium text-slate-900 whitespace-nowrap">{{ w.full_name }}</td>
+              <td class="text-slate-600">{{ w.specialty }}</td>
+              <td class="text-right tabular-nums">{{ w.jobs }}</td>
+              <td><div class="flex items-center gap-2">
+                    <div class="h-1.5 flex-1 rounded-full bg-slate-100"><div class="h-1.5 rounded-full bg-emerald-500" style="width: {{ pct|round|int }}%"></div></div>
+                    <span class="text-xs tabular-nums text-slate-500 w-8 text-right">{{ w.done or 0 }}/{{ w.jobs }}</span>
+                  </div></td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
-<h2 class="text-lg font-semibold mb-2">All requests with location, reporter and technician</h2>
-<p class="text-xs text-slate-500 mb-2">JOIN of all 6 tables (LEFT JOIN technicians so unassigned requests still show)</p>
-<table class="w-full bg-white rounded shadow text-sm">
-  <thead class="bg-slate-100 text-left"><tr>
-    <th class="p-2">#</th><th class="p-2">Reported</th><th class="p-2">Asset</th><th class="p-2">Building / Room</th>
-    <th class="p-2">Issue</th><th class="p-2">Reporter</th><th class="p-2">Technician</th><th class="p-2">Priority</th><th class="p-2">Status</th></tr></thead>
-  <tbody>{% for r in rows %}
-    <tr class="border-t">
-      <td class="p-2"><a class="text-indigo-700 hover:underline" href="{{ url_for('request_detail', request_id=r.request_id) }}">{{ r.request_id }}</a></td>
-      <td class="p-2 whitespace-nowrap">{{ r.reported_at[:16] }}</td>
-      <td class="p-2">{{ r.asset_tag }}<div class="text-xs text-slate-500">{{ r.asset_name }}</div></td>
-      <td class="p-2">{{ r.building }} / {{ r.room_number }}</td><td class="p-2">{{ r.issue }}</td>
-      <td class="p-2">{{ r.reporter }}</td><td class="p-2">{{ r.technician }}</td>
-      <td class="p-2">{{ priority_badge(r.priority) }}</td><td class="p-2">{{ status_badge(r.status) }}</td></tr>
-  {% endfor %}</tbody>
-</table>
+<section class="card overflow-hidden">
+  <header class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h2 class="font-semibold text-slate-900">All requests with location, reporter and technician</h2>
+      <p class="text-xs text-slate-500 mt-0.5">JOIN of all 6 tables (<code>LEFT JOIN technicians</code> so unassigned requests still show)</p>
+    </div>
+    <a href="{{ url_for('request_list') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">Manage requests →</a>
+  </header>
+  <div class="overflow-x-auto">
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Reported</th><th>Asset</th><th>Location</th><th>Issue</th><th>Reporter</th><th>Technician</th><th>Priority</th><th>Status</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr>
+          <td><a class="font-semibold text-indigo-600 hover:underline" href="{{ url_for('request_detail', request_id=r.request_id) }}">#{{ r.request_id }}</a></td>
+          <td class="whitespace-nowrap text-slate-600 tabular-nums">{{ r.reported_at[:10] }}<div class="text-xs text-slate-400">{{ r.reported_at[11:16] }}</div></td>
+          <td class="whitespace-nowrap"><div class="font-mono text-xs text-slate-700">{{ r.asset_tag }}</div><div class="text-xs text-slate-500">{{ r.asset_name }}</div></td>
+          <td class="whitespace-nowrap">{{ r.building }}<div class="text-xs text-slate-500">Room {{ r.room_number }}</div></td>
+          <td class="min-w-[12rem] text-slate-900">{{ r.issue }}</td>
+          <td class="whitespace-nowrap">{{ r.reporter }}</td>
+          <td class="whitespace-nowrap {{ 'text-slate-400 italic' if r.technician.startswith('-') }}">{{ 'Not assigned' if r.technician.startswith('-') else r.technician }}</td>
+          <td>{{ priority_badge(r.priority) }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

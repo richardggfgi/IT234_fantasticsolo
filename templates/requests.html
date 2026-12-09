@@ -1,41 +1,56 @@
 {% extends "base.html" %}
-{% from "_badges.html" import status_badge, priority_badge %}
-{% block title %}Maintenance requests{% endblock %}
+{% from "_badges.html" import status_badge, priority_badge, baht %}
+{% block title %}Requests{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-center mb-4 gap-4">
-  <h1 class="text-2xl font-bold">Maintenance requests</h1>
-  <form class="ml-auto flex gap-2" method="get">
-    <input name="q" value="{{ q }}" placeholder="Search issue, asset, reporter" class="border rounded px-3 py-1">
-    <select name="status" class="border rounded px-2 py-1">
-      <option value="">All statuses</option>
-      {% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}
-    </select>
-    <button class="bg-slate-700 text-white px-3 py-1 rounded">Filter</button>
-  </form>
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Maintenance requests</h1>
+    <p class="text-sm text-slate-500 mt-1">{{ rows|length }} request{{ '' if rows|length == 1 else 's' }}{{ ' matching your filter' if q or status }}.</p>
+  </div>
+  <a href="{{ url_for('request_create') }}" class="btn-primary">＋ New request</a>
 </div>
-<table class="w-full bg-white rounded shadow text-sm">
-  <thead class="bg-slate-100 text-left"><tr>
-    <th class="p-2">#</th><th class="p-2">Asset</th><th class="p-2">Issue</th><th class="p-2">Reporter</th><th class="p-2">Technician</th>
-    <th class="p-2">Priority</th><th class="p-2">Status</th><th class="p-2">Cost (฿)</th><th class="p-2"></th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr class="border-t">
-      <td class="p-2"><a class="text-indigo-700 hover:underline" href="{{ url_for('request_detail', request_id=r.request_id) }}">{{ r.request_id }}</a></td>
-      <td class="p-2">{{ r.asset_tag }}<div class="text-xs text-slate-500">{{ r.asset_name }}</div></td>
-      <td class="p-2">{{ r.issue }}</td><td class="p-2">{{ r.reporter }}</td><td class="p-2">{{ r.technician }}</td>
-      <td class="p-2">{{ priority_badge(r.priority) }}</td><td class="p-2">{{ status_badge(r.status) }}</td>
-      <td class="p-2">{{ '{:,.2f}'.format(r.cost) if r.cost is not none else '-' }}</td>
-      <td class="p-2 whitespace-nowrap">
-        <a href="{{ url_for('request_edit', request_id=r.request_id) }}" class="text-indigo-700 hover:underline">Edit</a>
-        <form method="post" action="{{ url_for('request_delete', request_id=r.request_id) }}" class="inline"
-              onsubmit="return confirm('Delete request #{{ r.request_id }}?');">
-          <button class="text-red-600 hover:underline ml-2">Delete</button>
-        </form>
-      </td>
-    </tr>
-  {% else %}
-    <tr><td colspan="9" class="p-4 text-center text-slate-500">No requests found.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<form method="get" class="card p-3 mb-4 flex flex-wrap gap-2">
+  <input name="q" value="{{ q }}" placeholder="🔍  Search issue, asset or reporter…" class="input flex-1 min-w-[14rem]">
+  <select name="status" class="input w-auto">
+    <option value="">All statuses</option>
+    {% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}
+  </select>
+  <button class="btn-primary">Filter</button>
+  {% if q or status %}<a href="{{ url_for('request_list') }}" class="btn-secondary">Clear</a>{% endif %}
+</form>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Asset</th><th>Issue</th><th>Reporter</th><th>Technician</th><th>Priority</th><th>Status</th><th class="!text-right">Cost</th><th class="!text-right">Actions</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a class="font-semibold text-indigo-600 hover:underline" href="{{ url_for('request_detail', request_id=r.request_id) }}">#{{ r.request_id }}</a></td>
+          <td class="whitespace-nowrap"><div class="font-mono text-xs text-slate-700">{{ r.asset_tag }}</div><div class="text-xs text-slate-500">{{ r.asset_name }}</div></td>
+          <td class="min-w-[12rem] text-slate-900">{{ r.issue }}</td>
+          <td class="whitespace-nowrap">{{ r.reporter }}</td>
+          <td class="whitespace-nowrap {{ 'text-slate-400 italic' if r.technician == '-' }}">{{ 'Not assigned' if r.technician == '-' else r.technician }}</td>
+          <td>{{ priority_badge(r.priority) }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td class="text-right tabular-nums whitespace-nowrap">{{ baht(r.cost) }}</td>
+          <td class="text-right whitespace-nowrap">
+            <a href="{{ url_for('request_edit', request_id=r.request_id) }}"
+               class="inline-flex rounded-md px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50">Edit</a>
+            <form method="post" action="{{ url_for('request_delete', request_id=r.request_id) }}" class="inline"
+                  onsubmit="return confirm('Delete request #{{ r.request_id }}?');">
+              <button class="ml-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="!py-12 text-center text-slate-500">
+          <div class="text-3xl mb-2">🗂️</div>No requests found.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}
